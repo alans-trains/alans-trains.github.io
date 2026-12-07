@@ -43,6 +43,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .vt .th svg{width:44px;height:44px;fill:#fff;margin-left:6px}
 .vt em{position:absolute;top:12px;left:12px;background:#d7263d;color:#fff;font-style:normal;font-size:20px;padding:4px 12px;border-radius:10px;letter-spacing:.04em}
 .vt em.nw{background:#1e9e5a}
+.vt b.sh{background:#7b4fd6}
 .vt b{font-size:24px;padding:10px 14px;text-align:center;background:#1b6fd1}
 .empty{background:var(--card);border-radius:24px;padding:28px;font-size:22px;text-align:center}
 .grown{align-self:center;margin-top:20px;background:transparent;color:inherit;opacity:.55;font-size:17px;padding:14px 20px;border:2px dashed currentColor;border-radius:16px}
@@ -126,14 +127,31 @@ const PICKS=[
  {id:'DsL4lP5jJo4',name:'Alaska train ride',d:'2026-12-06'}
 ];
 /* END PICKS */
+/* SHOWS: kids TV shows from their official YouTube channels. The weekly train update does not change this list. */
+const SHOWS=[
+ {id:'e6RxRc1RXOk',name:'Yo Gabba Gabba',show:1,d:'2026-12-06'},
+ {id:'YV_QOk5f_2c',name:'More Yo Gabba Gabba',show:1,d:'2026-12-06'},
+ {id:'FZpJXVKtIj0',name:'Dora the Explorer',show:1,d:'2026-12-06'},
+ {id:'gGslvfeQocU',name:'More Dora',show:1,d:'2026-12-06'},
+ {id:'xRfwXBitjc8',name:'SpongeBob',show:1,d:'2026-12-06'},
+ {id:'6hV7zmXCHYE',name:'Funny SpongeBob',show:1,d:'2026-12-06'},
+ {id:'EsQP69nxEWM',name:'Thomas the Tank Engine',show:1,d:'2026-12-06'},
+ {id:'InJpWpIWCBk',name:'More Thomas and Friends',show:1,d:'2026-12-06'},
+ {id:'NMzs4QA8DY4',name:'Blues Clues',show:1,d:'2026-12-06'},
+ {id:'GOSF1qlBO54',name:'Elmo on the farm',show:1,d:'2026-12-06'},
+ {id:'Xw3-3jQQMBk',name:'Bluey',show:1,d:'2026-12-06'},
+ {id:'o_YV7lSEbO0',name:'Mickey Mouse Clubhouse',show:1,d:'2026-12-06'}
+];
+/* END SHOWS */
+const ALL=PICKS.concat(SHOWS);
 const FIRST=["4XYbh4Pegzw", "9SLt3AT0rXk", "ssuM6NJQ2no", "7xdHH9KMSVk", "GmB0Lr0fgsY", "D4at2uIr7D4", "xVMsAgHy_IY", "S49CN57Y58o", "Riq3QLLJKUY", "7qV5UNWOZjs", "F9T0U8GKC6M", "Sz0tV66HOlg", "B1yUQwpNhJA", "DsL4lP5jJo4"]; /* the original picks, for devices set up before syncing existed */
 let vids=store.get('tt-videos',[]);
 let seen=store.get('tt-seen',null);
 if(!seen)seen=store.get('tt-picks1',false)?FIRST.slice():[];
-const pickIds=new Set(PICKS.map(p=>p.id));
-vids.forEach(v=>{if(seen.includes(v.id))v.pick=1;const p=PICKS.find(p=>p.id===v.id);if(p){v.name=p.name;v.live=p.live}});
+const pickIds=new Set(ALL.map(p=>p.id));
+vids.forEach(v=>{if(seen.includes(v.id))v.pick=1;const p=ALL.find(p=>p.id===v.id);if(p){v.name=p.name;v.live=p.live;v.show=p.show}});
 vids=vids.filter(v=>!v.pick||pickIds.has(v.id));
-const fresh=PICKS.filter(p=>!seen.includes(p.id)).map(p=>({...p,pick:1,added:seen.length?Date.now():0}));
+const fresh=ALL.filter(p=>!seen.includes(p.id)).map(p=>({...p,pick:1,added:seen.length?Date.now():0}));
 vids=fresh.concat(vids);
 seen=[...new Set(seen.concat([...pickIds]))];
 store.set('tt-videos',vids);store.set('tt-seen',seen);store.set('tt-picks1',true);
@@ -142,7 +160,7 @@ const ytId=u=>{u=(u||'').trim();const m=u.match(/(?:v=|youtu\.be\/|embed\/|short
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const hosted=!/claude/i.test(location.hostname);
 function renderVideos(){
-  $('#vgrid').innerHTML=vids.length?vids.map((v,i)=>`<button class="vt" data-v="${i}"><div class="th" style="background-image:url('https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg')"><span><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span>${v.live?'<em>LIVE</em>':isNew(v)?'<em class="nw">NEW</em>':''}</div><b>${esc(v.name)}</b></button>`).join(''):'<div class="empty">No train videos yet. A grown-up can add some below.</div>';
+  $('#vgrid').innerHTML=vids.length?vids.map((v,i)=>`<button class="vt" data-v="${i}"><div class="th" style="background-image:url('https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg')"><span><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span>${v.live?'<em>LIVE</em>':isNew(v)?'<em class="nw">NEW</em>':''}</div><b${v.show?' class="sh"':''}>${esc(v.name)}</b></button>`).join(''):'<div class="empty">No train videos yet. A grown-up can add some below.</div>';
   $('#gList').innerHTML=vids.map((v,i)=>`<li><span>${esc(v.name)}</span><button data-del="${i}">Remove</button></li>`).join('');
 }
 function play(v){
