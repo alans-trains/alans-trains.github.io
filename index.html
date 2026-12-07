@@ -130,17 +130,17 @@ const PICKS=[
 /* SHOWS: kids TV shows from their official YouTube channels. The weekly train update does not change this list. */
 const SHOWS=[
  {id:'e6RxRc1RXOk',name:'Yo Gabba Gabba',show:1,d:'2026-12-06'},
- {id:'YV_QOk5f_2c',name:'More Yo Gabba Gabba',show:1,d:'2026-12-06'},
  {id:'FZpJXVKtIj0',name:'Dora the Explorer',show:1,d:'2026-12-06'},
- {id:'gGslvfeQocU',name:'More Dora',show:1,d:'2026-12-06'},
  {id:'xRfwXBitjc8',name:'SpongeBob',show:1,d:'2026-12-06'},
- {id:'6hV7zmXCHYE',name:'Funny SpongeBob',show:1,d:'2026-12-06'},
  {id:'EsQP69nxEWM',name:'Thomas the Tank Engine',show:1,d:'2026-12-06'},
- {id:'InJpWpIWCBk',name:'More Thomas and Friends',show:1,d:'2026-12-06'},
  {id:'NMzs4QA8DY4',name:'Blues Clues',show:1,d:'2026-12-06'},
  {id:'GOSF1qlBO54',name:'Elmo on the farm',show:1,d:'2026-12-06'},
  {id:'Xw3-3jQQMBk',name:'Bluey',show:1,d:'2026-12-06'},
- {id:'o_YV7lSEbO0',name:'Mickey Mouse Clubhouse',show:1,d:'2026-12-06'}
+ {id:'o_YV7lSEbO0',name:'Mickey Mouse Clubhouse',show:1,d:'2026-12-06'},
+ {id:'YV_QOk5f_2c',name:'More Yo Gabba Gabba',show:1,d:'2026-12-06'},
+ {id:'gGslvfeQocU',name:'More Dora',show:1,d:'2026-12-06'},
+ {id:'6hV7zmXCHYE',name:'Funny SpongeBob',show:1,d:'2026-12-06'},
+ {id:'InJpWpIWCBk',name:'More Thomas and Friends',show:1,d:'2026-12-06'}
 ];
 /* END SHOWS */
 const ALL=PICKS.concat(SHOWS);
@@ -159,8 +159,15 @@ const isNew=v=>v.added&&Date.now()-v.added<7*864e5;
 const ytId=u=>{u=(u||'').trim();const m=u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const hosted=!/claude/i.test(location.hostname);
+/* Display order: train, cartoon, train, cartoon... then anything a grown-up added by hand */
+function order(){
+  const ix=vids.map((v,i)=>[v,i]);
+  const tr=ix.filter(([v])=>v.pick&&!v.show), sh=ix.filter(([v])=>v.pick&&v.show).sort((x,y)=>SHOWS.findIndex(p=>p.id===x[0].id)-SHOWS.findIndex(p=>p.id===y[0].id)), own=ix.filter(([v])=>!v.pick);
+  const out=[];for(let k=0;k<Math.max(tr.length,sh.length);k++){if(tr[k])out.push(tr[k]);if(sh[k])out.push(sh[k])}
+  return out.concat(own);
+}
 function renderVideos(){
-  $('#vgrid').innerHTML=vids.length?vids.map((v,i)=>`<button class="vt" data-v="${i}"><div class="th" style="background-image:url('https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg')"><span><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span>${v.live?'<em>LIVE</em>':isNew(v)?'<em class="nw">NEW</em>':''}</div><b${v.show?' class="sh"':''}>${esc(v.name)}</b></button>`).join(''):'<div class="empty">No train videos yet. A grown-up can add some below.</div>';
+  $('#vgrid').innerHTML=vids.length?order().map(([v,i])=>`<button class="vt" data-v="${i}"><div class="th" style="background-image:url('https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg')"><span><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span>${v.live?'<em>LIVE</em>':isNew(v)?'<em class="nw">NEW</em>':''}</div><b${v.show?' class="sh"':''}>${esc(v.name)}</b></button>`).join(''):'<div class="empty">No train videos yet. A grown-up can add some below.</div>';
   $('#gList').innerHTML=vids.map((v,i)=>`<li><span>${esc(v.name)}</span><button data-del="${i}">Remove</button></li>`).join('');
 }
 function play(v){
