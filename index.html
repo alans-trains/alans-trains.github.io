@@ -42,6 +42,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .vt .th span{width:84px;height:84px;border-radius:50%;background:rgba(215,38,61,.92);display:grid;place-items:center}
 .vt .th svg{width:44px;height:44px;fill:#fff;margin-left:6px}
 .vt em{position:absolute;top:12px;left:12px;background:#d7263d;color:#fff;font-style:normal;font-size:20px;padding:4px 12px;border-radius:10px;letter-spacing:.04em}
+.vt em.nw{background:#1e9e5a}
 .vt b{font-size:24px;padding:10px 14px;text-align:center;background:#1b6fd1}
 .empty{background:var(--card);border-radius:24px;padding:28px;font-size:22px;text-align:center}
 .grown{align-self:center;margin-top:20px;background:transparent;color:inherit;opacity:.55;font-size:17px;padding:14px 20px;border:2px dashed currentColor;border-radius:16px}
@@ -111,29 +112,41 @@ function show(m){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)show(b.dataset.go)});
 /* ---------- real trains (YouTube) ---------- */
+/* PICKS: built-in videos. Updated weekly. Each: id (YouTube), name (shown to Alan), live:1 for live cams, d = date added. */
 const PICKS=[
- {id:'4XYbh4Pegzw',name:'Live trains: Virginia',live:1},
- {id:'9SLt3AT0rXk',name:'Live: trains in the street',live:1},
- {id:'ssuM6NJQ2no',name:'Live: Horseshoe Curve',live:1},
- {id:'7xdHH9KMSVk',name:'Live trains: Arizona',live:1},
- {id:'GmB0Lr0fgsY',name:'Big trains'},
- {id:'D4at2uIr7D4',name:'Big freight trains'},
- {id:'xVMsAgHy_IY',name:'California trains'},
- {id:'S49CN57Y58o',name:'Long freight trains'},
- {id:'Riq3QLLJKUY',name:'Steam trains'},
- {id:'7qV5UNWOZjs',name:'Steam trains in the fall'},
- {id:'F9T0U8GKC6M',name:'Amtrak trains'},
- {id:'Sz0tV66HOlg',name:'Railroad crossings'},
- {id:'B1yUQwpNhJA',name:'Mountain train ride'},
- {id:'DsL4lP5jJo4',name:'Alaska train ride'}
+ {id:'4XYbh4Pegzw',name:'Live trains: Virginia',live:1,d:'2026-12-06'},
+ {id:'9SLt3AT0rXk',name:'Live: trains in the street',live:1,d:'2026-12-06'},
+ {id:'ssuM6NJQ2no',name:'Live: Horseshoe Curve',live:1,d:'2026-12-06'},
+ {id:'7xdHH9KMSVk',name:'Live trains: Arizona',live:1,d:'2026-12-06'},
+ {id:'GmB0Lr0fgsY',name:'Big trains',d:'2026-12-06'},
+ {id:'D4at2uIr7D4',name:'Big freight trains',d:'2026-12-06'},
+ {id:'xVMsAgHy_IY',name:'California trains',d:'2026-12-06'},
+ {id:'S49CN57Y58o',name:'Long freight trains',d:'2026-12-06'},
+ {id:'Riq3QLLJKUY',name:'Steam trains',d:'2026-12-06'},
+ {id:'7qV5UNWOZjs',name:'Steam trains in the fall',d:'2026-12-06'},
+ {id:'F9T0U8GKC6M',name:'Amtrak trains',d:'2026-12-06'},
+ {id:'Sz0tV66HOlg',name:'Railroad crossings',d:'2026-12-06'},
+ {id:'B1yUQwpNhJA',name:'Mountain train ride',d:'2026-12-06'},
+ {id:'DsL4lP5jJo4',name:'Alaska train ride',d:'2026-12-06'}
 ];
+/* END PICKS */
+const FIRST=["4XYbh4Pegzw", "9SLt3AT0rXk", "ssuM6NJQ2no", "7xdHH9KMSVk", "GmB0Lr0fgsY", "D4at2uIr7D4", "xVMsAgHy_IY", "S49CN57Y58o", "Riq3QLLJKUY", "7qV5UNWOZjs", "F9T0U8GKC6M", "Sz0tV66HOlg", "B1yUQwpNhJA", "DsL4lP5jJo4"]; /* the original picks, for devices set up before syncing existed */
 let vids=store.get('tt-videos',[]);
-if(!store.get('tt-picks1',false)){vids=PICKS.filter(p=>!vids.some(v=>v.id===p.id)).concat(vids);store.set('tt-videos',vids);store.set('tt-picks1',true)}
+let seen=store.get('tt-seen',null);
+if(!seen)seen=store.get('tt-picks1',false)?FIRST.slice():[];
+const pickIds=new Set(PICKS.map(p=>p.id));
+vids.forEach(v=>{if(seen.includes(v.id))v.pick=1;const p=PICKS.find(p=>p.id===v.id);if(p){v.name=p.name;v.live=p.live}});
+vids=vids.filter(v=>!v.pick||pickIds.has(v.id));
+const fresh=PICKS.filter(p=>!seen.includes(p.id)).map(p=>({...p,pick:1,added:seen.length?Date.now():0}));
+vids=fresh.concat(vids);
+seen=[...new Set(seen.concat([...pickIds]))];
+store.set('tt-videos',vids);store.set('tt-seen',seen);store.set('tt-picks1',true);
+const isNew=v=>v.added&&Date.now()-v.added<7*864e5;
 const ytId=u=>{u=(u||'').trim();const m=u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const hosted=!/claude/i.test(location.hostname);
 function renderVideos(){
-  $('#vgrid').innerHTML=vids.length?vids.map((v,i)=>`<button class="vt" data-v="${i}"><div class="th" style="background-image:url('https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg')"><span><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span>${v.live?'<em>LIVE</em>':''}</div><b>${esc(v.name)}</b></button>`).join(''):'<div class="empty">No train videos yet. A grown-up can add some below.</div>';
+  $('#vgrid').innerHTML=vids.length?vids.map((v,i)=>`<button class="vt" data-v="${i}"><div class="th" style="background-image:url('https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg')"><span><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span>${v.live?'<em>LIVE</em>':isNew(v)?'<em class="nw">NEW</em>':''}</div><b>${esc(v.name)}</b></button>`).join(''):'<div class="empty">No train videos yet. A grown-up can add some below.</div>';
   $('#gList').innerHTML=vids.map((v,i)=>`<li><span>${esc(v.name)}</span><button data-del="${i}">Remove</button></li>`).join('');
 }
 function play(v){
