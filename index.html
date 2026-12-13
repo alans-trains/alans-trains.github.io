@@ -185,15 +185,34 @@ function renderVideos(){
   $('#vgrid').innerHTML=vids.length?order().map(([v,i])=>`<button class="vt" data-v="${i}"><div class="th" style="background-image:url('https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg')"><span><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span>${v.live?'<em>LIVE</em>':isNew(v)?'<em class="nw">NEW</em>':''}</div><b${v.show?' class="sh"':''}>${esc(v.name)}</b></button>`).join(''):'<div class="empty">No train videos yet. A grown-up can add some below.</div>';
   $('#gList').innerHTML=vids.map((v,i)=>`<li><span>${esc(v.name)}</span><button data-del="${i}">Remove</button></li>`).join('');
 }
+let cur=null,adv=false;
 function play(v){
+  cur=v;adv=false;
   show('player');const f=$('#pframe');
   $('#pnote').style.display=hosted?'none':'grid';
   if(!hosted)return;
   const ifr=document.createElement('iframe');
   ifr.allow='autoplay; encrypted-media; picture-in-picture';ifr.title=v.name;
-  ifr.src=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3`;
+  ifr.src=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+  ifr.addEventListener('load',()=>{try{ifr.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*')}catch(_){}});
   f.prepend(ifr);
 }
+/* When a video ends, the next one in Alan's list starts by itself */
+addEventListener('message',e=>{
+  let h='';try{h=new URL(e.origin).hostname}catch(_){return}
+  if(!/(^|\.)youtube(-nocookie)?\.com$/.test(h))return;
+  let d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data}catch(_){return}
+  if(!d)return;
+  const st=d.event==='onStateChange'?d.info:(d.event==='infoDelivery'&&d.info?d.info.playerState:undefined);
+  if(st===1)adv=false;
+  if(st!==0||adv||!cur)return;
+  const ifr=$('#pframe iframe');if(!ifr||!$('#player').classList.contains('on'))return;
+  const list=order().map(([v])=>v);if(list.length<2)return;
+  const i=list.findIndex(x=>x.id===cur.id);
+  const n=list[(i+1)%list.length];
+  adv=true;cur=n;ifr.title=n.name;
+  ifr.contentWindow.postMessage(JSON.stringify({event:'command',func:'loadVideoById',args:[n.id]}),'*');
+});
 $('#pframe').insertAdjacentHTML('beforeend','<div class="shield" style="left:0;right:0;top:0;height:64px"></div><div class="shield" style="right:0;bottom:0;width:150px;height:56px"></div>');
 $('#vgrid').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)play(vids[+b.dataset.v])});
 let hold;
